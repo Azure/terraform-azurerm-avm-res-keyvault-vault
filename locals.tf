@@ -1,4 +1,31 @@
 locals {
+  # The first element only sets the element type, and `slice` leaves it out. AzAPI reads the live policies
+  # into the type of this value, and an empty tuple (`[]`) has no room for them. `null` is not an option:
+  # AzAPI then omits the property from the PUT, which clears the live policies.
+  access_policies = slice(tolist(concat(
+    [{
+      applicationId = tostring(null)
+      objectId      = ""
+      permissions = {
+        certificates = tolist([""])
+        keys         = tolist([""])
+        secrets      = tolist([""])
+        storage      = tolist([""])
+      }
+      tenantId = ""
+    }],
+    [for key, policy in local.legacy_access_policies : {
+      applicationId = policy.application_id
+      objectId      = policy.object_id
+      permissions = {
+        certificates = tolist(policy.certificate_permissions)
+        keys         = tolist(policy.key_permissions)
+        secrets      = tolist(policy.secret_permissions)
+        storage      = tolist(policy.storage_permissions)
+      }
+      tenantId = var.tenant_id
+    }]
+  )), 1, length(local.legacy_access_policies) + 1)
   # Azure reports a diagnostic setting with every category and category group it offers, so the
   # module sends the full set with explicit enabled flags rather than only the selected entries.
   diagnostic_categories = try(data.azapi_resource_list.diagnostic_categories[0].output.categories, [])

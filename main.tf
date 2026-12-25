@@ -9,19 +9,7 @@ resource "azapi_resource" "this" {
       # authorization is in use the module does not manage them, and the placeholder below is ignored
       # (see `ignore_body_changes`) so the provider re-reads the vault and sends the live values
       # instead of clearing policies another configuration may have set.
-      accessPolicies = [
-        for key, policy in local.legacy_access_policies : {
-          applicationId = policy.application_id
-          objectId      = policy.object_id
-          permissions = {
-            certificates = tolist(policy.certificate_permissions)
-            keys         = tolist(policy.key_permissions)
-            secrets      = tolist(policy.secret_permissions)
-            storage      = tolist(policy.storage_permissions)
-          }
-          tenantId = var.tenant_id
-        }
-      ]
+      accessPolicies               = local.access_policies
       enabledForDeployment         = var.enabled_for_deployment
       enabledForDiskEncryption     = var.enabled_for_disk_encryption
       enabledForTemplateDeployment = var.enabled_for_template_deployment

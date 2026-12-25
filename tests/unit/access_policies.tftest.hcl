@@ -143,3 +143,17 @@ run "access_policies_absent_when_legacy_disabled" {
     condition     = length(azapi_resource.this.body.properties.accessPolicies) == 0
   }
 }
+
+# AzAPI reads the live policies into the type of the configured value. An empty tuple has a fixed length
+# of zero, so the plan of an existing vault that has policies failed with "tuple element size not match".
+# `tolist` changes the type of a tuple, and leaves a list as it is.
+run "access_policies_placeholder_accepts_live_policies" {
+  command = plan
+  variables {
+    legacy_access_policies_enabled = false
+  }
+  assert {
+    error_message = "The access policy placeholder must be a list, not a tuple"
+    condition     = tolist(azapi_resource.this.body.properties.accessPolicies) == azapi_resource.this.body.properties.accessPolicies
+  }
+}
